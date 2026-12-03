@@ -15,9 +15,12 @@ and set `WEB3FORMS_ACCESS_KEY`.
 
 ## Contact form
 
-Express validates contact submissions and forwards valid messages to Web3Forms.
-The browser is redirected back to the contact section with a success or error
-message. Configure `WEB3FORMS_ACCESS_KEY` in the Vercel project settings if you
-want the server-side key to take precedence over the form's public access key.
+Express validates contact submissions and provides the Web3Forms access key to
+the browser at runtime. The browser sends the validated submission directly to
+Web3Forms, avoiding server-to-provider requests that are blocked by its
+Cloudflare challenge. The access key is therefore public to site visitors; use
+Web3Forms' domain restriction to limit where it can be used. Configure
+`WEB3FORMS_ACCESS_KEY` in the Vercel project settings and redirect back to the
+contact section to see the success or error message.
 
 The `/healthz` endpoint returns a JSON health status.

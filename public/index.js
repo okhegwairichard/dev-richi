@@ -101,3 +101,57 @@ if (contactStatus && contactMessages[contactResult]) {
     currentUrl.searchParams.delete("contact");
     window.history.replaceState(null, "", `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
 }
+
+const contactForm = document.getElementById("form");
+if (contactForm) {
+    contactForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const submitButton = contactForm.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        contactStatus.textContent = "Sending your message...";
+        contactStatus.hidden = false;
+        contactStatus.classList.remove("contact-status-error");
+
+        try {
+            const validationResponse = await fetch("/contact", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams(new FormData(contactForm))
+            });
+            const validationResult = await validationResponse.json();
+
+            if (!validationResponse.ok) {
+                const status = validationResponse.status === 400 ? "invalid" : "error";
+                window.location.assign(`/?contact=${status}#contact`);
+                return;
+            }
+
+            const providerResponse = await fetch("https://api.web3forms.com/submit", {
+                method: "POST",
+                headers: {
+                    Accept: "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    access_key: validationResult.accessKey,
+                    name: contactForm.elements.name.value.trim(),
+                    email: contactForm.elements.email.value.trim(),
+                    message: contactForm.elements.message.value.trim()
+                })
+            });
+            const contentType = providerResponse.headers.get("content-type") || "";
+            const providerResult = contentType.includes("application/json")
+                ? await providerResponse.json()
+                : null;
+
+            window.location.assign(
+                providerResponse.ok && providerResult && providerResult.success === true
+                    ? "/?contact=success#contact"
+                    : "/?contact=error#contact"
+            );
+        } catch {
+            window.location.assign("/?contact=error#contact");
+        }
+    });
+}

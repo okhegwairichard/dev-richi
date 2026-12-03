@@ -13,13 +13,10 @@ app.get("/healthz", (req, res) => {
     res.status(200).json({ status: "ok" });
 });
 
-app.post("/contact", async (req, res) => {
+app.post("/contact", (req, res) => {
     const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
     const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
     const message = typeof req.body.message === "string" ? req.body.message.trim() : "";
-    const accessKey = process.env.WEB3FORMS_ACCESS_KEY ||
-        (typeof req.body.access_key === "string" ? req.body.access_key.trim() : "");
-    const redirectWithStatus = (status) => res.redirect(303, `/?contact=${status}#contact`);
 
     if (
         !name ||
@@ -29,35 +26,16 @@ app.post("/contact", async (req, res) => {
         !message ||
         message.length > 5000
     ) {
-        return redirectWithStatus("invalid");
+        return res.status(400).json({ error: "Please enter a valid name, email, and message." });
     }
 
+    const accessKey = process.env.WEB3FORMS_ACCESS_KEY;
     if (!accessKey) {
         console.error("Contact form delivery is unavailable: WEB3FORMS_ACCESS_KEY is not configured.");
-        return redirectWithStatus("error");
+        return res.status(503).json({ error: "Contact form delivery is unavailable." });
     }
 
-    try {
-        const providerResponse = await fetch("https://api.web3forms.com/submit", {
-            method: "POST",
-            headers: {
-                Accept: "application/json",
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ access_key: accessKey, name, email, message })
-        });
-        const providerResult = await providerResponse.json();
-
-        if (!providerResponse.ok || providerResult.success !== true) {
-            console.error(`Web3Forms rejected a contact submission (HTTP ${providerResponse.status}).`);
-            return redirectWithStatus("error");
-        }
-
-        return redirectWithStatus("success");
-    } catch (error) {
-        console.error("Contact form delivery failed:", error.message);
-        return redirectWithStatus("error");
-    }
+    return res.status(200).json({ accessKey });
 });
 
 app.use(express.static(publicDirectory));
