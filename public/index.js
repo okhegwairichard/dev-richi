@@ -1,3 +1,20 @@
+const pageLoader = document.getElementById("page-loader");
+if (pageLoader) {
+    const hidePageLoader = () => {
+        pageLoader.classList.add("page-loader-hidden");
+        pageLoader.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("is-loading");
+        document.body.removeAttribute("aria-busy");
+        window.setTimeout(() => pageLoader.remove(), 400);
+    };
+
+    if (document.readyState === "complete") {
+        hidePageLoader();
+    } else {
+        window.addEventListener("load", hidePageLoader, { once: true });
+    }
+}
+
 const audio = document.createElement("audio");
 audio.src = "uploads/sound-1min.mp3";
 audio.loop = true;

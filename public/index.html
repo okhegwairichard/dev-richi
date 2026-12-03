@@ -8,9 +8,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <noscript>
+        <style>
+            .page-loader { display: none !important; }
+            body.is-loading { overflow: auto; }
+        </style>
+    </noscript>
 </head>
 
-<body id="body">
+<body id="body" class="is-loading" aria-busy="true">
+    <div class="page-loader" id="page-loader" role="status" aria-label="Loading website">
+        <div class="container" aria-hidden="true">
+            <div class="dot"></div>
+            <div class="traveler"></div>
+        </div>
+        <p class="page-loader-label">Loading...</p>
+    </div>
+    <svg width="0" height="0" class="svg" aria-hidden="true">
+        <defs>
+            <filter id="uib-jelly-triangle-ooze">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="3.333" result="blur" />
+                <feColorMatrix
+                    in="blur"
+                    mode="matrix"
+                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+                    result="ooze"
+                />
+                <feBlend in="SourceGraphic" in2="ooze" />
+            </filter>
+        </defs>
+    </svg>
     <nav class="navbar">
         <div class="navbar-container">
             <a class="navbar-brand" href="#" target="_blank">
