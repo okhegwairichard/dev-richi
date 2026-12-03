@@ -614,6 +614,24 @@ body {
     font-family: var(--font-body);
 }
 
+.contact-status {
+    margin-top: 16px;
+    padding: 12px;
+    border-left: 3px solid var(--text-link);
+    color: var(--text-main);
+    line-height: 1.4;
+}
+
+.contact-status-error {
+    border-left-color: #ff8a80;
+    color: #ff8a80;
+}
+
+.lightmode .contact-status-error {
+    border-left-color: #b42318;
+    color: #b42318;
+}
+
 footer {
     background-color: var(--card-background);
     color: var(--text-main);

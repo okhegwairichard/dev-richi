@@ -17,6 +17,7 @@ function playMusic() {
     label.textContent = "Play Sound";
     playSoundBtn.setAttribute("aria-label", "Play sound");
   }
+
 }
 
 
@@ -82,3 +83,21 @@ function updateActiveNavLink() {
 window.addEventListener("scroll", updateActiveNavLink, { passive: true });
 window.addEventListener("resize", updateActiveNavLink);
 updateActiveNavLink();
+
+const contactStatus = document.getElementById("contact-status");
+const contactResult = new URLSearchParams(window.location.search).get("contact");
+const contactMessages = {
+    success: "Thanks for your message. I'll be in touch soon.",
+    invalid: "Please enter a valid name, email, and message.",
+    error: "Sorry, your message could not be sent. Please try again later."
+};
+
+if (contactStatus && contactMessages[contactResult]) {
+    contactStatus.textContent = contactMessages[contactResult];
+    contactStatus.hidden = false;
+    contactStatus.classList.toggle("contact-status-error", contactResult !== "success");
+
+    const currentUrl = new URL(window.location.href);
+    currentUrl.searchParams.delete("contact");
+    window.history.replaceState(null, "", `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
+}
