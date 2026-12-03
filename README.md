@@ -61,6 +61,12 @@ Add, edit, publish, reorder, or delete projects at `/admin`. Public project card
 are loaded from MySQL; the existing cards remain as a fallback if the database
 is unavailable.
 
+To upload project photos from a phone or computer, configure `CLOUDINARY_CLOUD_NAME`,
+`CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the server environment. The
+admin server signs each upload; the API secret must never be exposed to the browser.
+Uploads are stored in the `portfolio/projects` Cloudinary folder. Choose a photo
+in the admin form, upload it, then save the project to attach it.
+
 ## Vercel deployment
 
 Vercel cannot connect to the MySQL service running on your Windows computer.
@@ -72,6 +78,7 @@ environment variables to the Vercel project before deploying:
 - `MYSQL_SSL=true` and `MYSQL_SSL_CA` if your provider requires a custom CA
 - `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`
 - `WEB3FORMS_ACCESS_KEY`
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` for admin photo uploads
 
 Run `npm run db:migrate` against the hosted database from a trusted machine
 before enabling the new deployment. Never commit production credentials.

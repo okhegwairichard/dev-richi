@@ -3,6 +3,7 @@ require("dotenv").config();
 const crypto = require("node:crypto");
 const express = require("express");
 const path = require("node:path");
+const { v2: cloudinary } = require("cloudinary");
 const database = require("./database");
 
 const app = express();
@@ -291,6 +292,23 @@ app.get("/api/admin/session", (req, res) => {
         username: session.username,
         csrfToken: session.csrfToken
     });
+});
+
+app.post("/api/admin/project-image-signature", requireAdmin, requireCsrf, (req, res) => {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+    if (!cloudName || !apiKey || !apiSecret) {
+        return res.status(503).json({ error: "Image uploads are not configured yet." });
+    }
+
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = "portfolio/projects";
+    const signature = cloudinary.utils.api_sign_request(
+        { folder, timestamp },
+        apiSecret
+    );
+    return res.status(200).json({ cloudName, apiKey, timestamp, folder, signature });
 });
 
 app.post("/api/admin/login", requireSameOrigin, (req, res) => {

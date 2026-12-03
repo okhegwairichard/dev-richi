@@ -99,7 +99,10 @@ test("contact storage, project APIs, and protected admin workflows", async () =>
         "WEB3FORMS_ACCESS_KEY",
         "ADMIN_USERNAME",
         "ADMIN_PASSWORD",
-        "ADMIN_SESSION_SECRET"
+        "ADMIN_SESSION_SECRET",
+        "CLOUDINARY_CLOUD_NAME",
+        "CLOUDINARY_API_KEY",
+        "CLOUDINARY_API_SECRET"
     ];
     const originalEnvironment = Object.fromEntries(
         environmentKeys.map((key) => [key, process.env[key]])
@@ -110,6 +113,9 @@ test("contact storage, project APIs, and protected admin workflows", async () =>
     process.env.ADMIN_USERNAME = "test-admin";
     process.env.ADMIN_PASSWORD = "test-admin-password";
     process.env.ADMIN_SESSION_SECRET = "test-admin-session-secret-at-least-32-characters";
+    process.env.CLOUDINARY_CLOUD_NAME = "test-cloud";
+    process.env.CLOUDINARY_API_KEY = "test-api-key";
+    process.env.CLOUDINARY_API_SECRET = "test-api-secret";
 
     const server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -197,6 +203,29 @@ test("contact storage, project APIs, and protected admin workflows", async () =>
             headers: { Cookie: cookie }
         });
         assert.equal((await adminSession.json()).authenticated, true);
+
+        const unsignedImageUpload = await fetch(`${baseUrl}/api/admin/project-image-signature`, {
+            method: "POST",
+            headers: { Cookie: cookie, "Content-Type": "application/json" },
+            body: "{}"
+        });
+        assert.equal(unsignedImageUpload.status, 403);
+
+        const signedImageUpload = await fetch(`${baseUrl}/api/admin/project-image-signature`, {
+            method: "POST",
+            headers: {
+                Cookie: cookie,
+                "Content-Type": "application/json",
+                "X-CSRF-Token": session.csrfToken
+            },
+            body: "{}"
+        });
+        assert.equal(signedImageUpload.status, 200);
+        const uploadSignature = await signedImageUpload.json();
+        assert.equal(uploadSignature.cloudName, "test-cloud");
+        assert.equal(uploadSignature.apiKey, "test-api-key");
+        assert.equal(uploadSignature.folder, "portfolio/projects");
+        assert.equal(typeof uploadSignature.signature, "string");
 
         const csrfBlocked = await fetch(`${baseUrl}/api/admin/projects`, {
             method: "POST",

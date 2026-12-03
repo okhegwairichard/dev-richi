@@ -8,6 +8,10 @@ const submissionList = document.getElementById("submission-list");
 const logoutButton = document.getElementById("logout-button");
 const cancelEditButton = document.getElementById("cancel-edit");
 const saveProjectButton = document.getElementById("save-project");
+const projectImageInput = document.getElementById("project-image");
+const projectImageFileInput = document.getElementById("project-image-file");
+const uploadProjectImageButton = document.getElementById("upload-project-image");
+const projectImagePreview = document.getElementById("project-image-preview");
 const previousSubmissionsButton = document.getElementById("previous-submissions");
 const nextSubmissionsButton = document.getElementById("next-submissions");
 const submissionPageLabel = document.getElementById("submission-page");
@@ -165,6 +169,8 @@ function resetProjectForm() {
     document.getElementById("project-id").value = "";
     document.getElementById("project-order").value = "0";
     document.getElementById("project-published").checked = true;
+    projectImagePreview.hidden = true;
+    projectImagePreview.removeAttribute("src");
     saveProjectButton.textContent = "Add project";
     cancelEditButton.hidden = true;
 }
@@ -179,7 +185,8 @@ function editProject(id) {
     document.getElementById("project-title").value = project.title;
     document.getElementById("project-description").value = project.description;
     document.getElementById("project-url").value = project.projectUrl || "";
-    document.getElementById("project-image").value = project.imageUrl || "";
+    projectImageInput.value = project.imageUrl || "";
+    updateProjectImagePreview();
     document.getElementById("project-order").value = project.sortOrder;
     document.getElementById("project-published").checked = Boolean(project.published);
     saveProjectButton.textContent = "Save changes";
@@ -241,6 +248,73 @@ projectForm.addEventListener("submit", async (event) => {
 });
 
 cancelEditButton.addEventListener("click", resetProjectForm);
+
+function updateProjectImagePreview() {
+    const imageUrl = projectImageInput.value.trim();
+    projectImagePreview.hidden = !imageUrl;
+    if (imageUrl) {
+        projectImagePreview.src = imageUrl;
+    } else {
+        projectImagePreview.removeAttribute("src");
+    }
+}
+
+projectImageInput.addEventListener("input", updateProjectImagePreview);
+
+uploadProjectImageButton.addEventListener("click", async () => {
+    const file = projectImageFileInput.files[0];
+    if (!file) {
+        showNotice("Choose a photo from your device first.", true);
+        return;
+    }
+    if (!file.type.startsWith("image/")) {
+        showNotice("Choose a valid image file.", true);
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        showNotice("Choose an image smaller than 10 MB.", true);
+        return;
+    }
+
+    uploadProjectImageButton.disabled = true;
+    uploadProjectImageButton.textContent = "Uploading…";
+    showNotice("", false);
+    try {
+        const signedUpload = await apiRequest("/api/admin/project-image-signature", {
+            method: "POST",
+            body: "{}"
+        });
+        const uploadData = new FormData();
+        uploadData.append("file", file);
+        uploadData.append("api_key", signedUpload.apiKey);
+        uploadData.append("timestamp", String(signedUpload.timestamp));
+        uploadData.append("folder", signedUpload.folder);
+        uploadData.append("signature", signedUpload.signature);
+
+        const uploadResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${encodeURIComponent(signedUpload.cloudName)}/image/upload`,
+            { method: "POST", body: uploadData }
+        );
+        const uploadResult = await uploadResponse.json();
+        if (!uploadResponse.ok || typeof uploadResult.secure_url !== "string") {
+            throw new Error(
+                uploadResult.error && uploadResult.error.message
+                    ? uploadResult.error.message
+                    : "The photo could not be uploaded."
+            );
+        }
+
+        projectImageInput.value = uploadResult.secure_url;
+        projectImagePreview.src = uploadResult.secure_url;
+        projectImagePreview.hidden = false;
+        showNotice("Photo uploaded. Save the project to use it on your site.", false);
+    } catch (error) {
+        showNotice(error.message || "The photo could not be uploaded.", true);
+    } finally {
+        uploadProjectImageButton.disabled = false;
+        uploadProjectImageButton.textContent = "Upload photo";
+    }
+});
 
 projectList.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action]");
