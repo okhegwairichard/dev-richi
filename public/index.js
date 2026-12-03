@@ -1,6 +1,51 @@
 const pageLoader = document.getElementById("page-loader");
 if (pageLoader) {
-    const hidePageLoader = () => {
+    const progressBar = pageLoader.querySelector(".page-loader-progress");
+    const progressFill = pageLoader.querySelector("#page-loader-progress-fill");
+    const progressLabel = pageLoader.querySelector("#page-loader-label");
+    const images = Array.from(document.images);
+    let completedImages = images.filter((image) => image.complete).length;
+
+    const updateImageProgress = () => {
+        const progress = images.length
+            ? Math.floor((completedImages / images.length) * 90)
+            : 90;
+        progressBar.setAttribute("aria-valuenow", String(progress));
+        progressFill.style.width = `${progress}%`;
+        progressLabel.textContent = images.length
+            ? `Loading images ${completedImages} of ${images.length}...`
+            : "Preparing page...";
+    };
+
+    updateImageProgress();
+    let loaderHidden = false;
+    let fallbackTimer;
+    images.forEach((image) => {
+        if (!image.complete) {
+            const markImageComplete = () => {
+                completedImages += 1;
+                updateImageProgress();
+            };
+            image.addEventListener("load", markImageComplete, { once: true });
+            image.addEventListener("error", markImageComplete, { once: true });
+        }
+    });
+
+    const hidePageLoader = (pageLoaded) => {
+        if (loaderHidden) {
+            return;
+        }
+        loaderHidden = true;
+        window.clearTimeout(fallbackTimer);
+
+        if (pageLoaded) {
+            progressBar.setAttribute("aria-valuenow", "100");
+            progressFill.style.width = "100%";
+            progressLabel.textContent = "Page ready";
+        } else {
+            progressLabel.textContent = "Some resources are still loading";
+        }
+
         pageLoader.classList.add("page-loader-hidden");
         pageLoader.setAttribute("aria-hidden", "true");
         document.body.classList.remove("is-loading");
@@ -8,10 +53,11 @@ if (pageLoader) {
         window.setTimeout(() => pageLoader.remove(), 400);
     };
 
+    fallbackTimer = window.setTimeout(() => hidePageLoader(false), 8000);
     if (document.readyState === "complete") {
-        hidePageLoader();
+        hidePageLoader(true);
     } else {
-        window.addEventListener("load", hidePageLoader, { once: true });
+        window.addEventListener("load", () => hidePageLoader(true), { once: true });
     }
 }
 
@@ -101,11 +147,73 @@ window.addEventListener("scroll", updateActiveNavLink, { passive: true });
 window.addEventListener("resize", updateActiveNavLink);
 updateActiveNavLink();
 
+const projectList = document.getElementById("project-list");
+const projectLoadStatus = document.getElementById("project-load-status");
+
+function createProjectCard(project) {
+    const card = document.createElement("article");
+    card.className = "work-card";
+
+    if (project.imageUrl) {
+        const image = document.createElement("img");
+        image.src = project.imageUrl;
+        image.alt = `${project.title} project`;
+        image.loading = "lazy";
+        card.append(image);
+    }
+
+    const text = document.createElement("div");
+    text.className = "work-card-text";
+    const title = document.createElement("h2");
+    title.textContent = project.title;
+    const description = document.createElement("p");
+    description.textContent = project.description;
+    text.append(title, description);
+
+    if (project.projectUrl) {
+        const link = document.createElement("a");
+        link.href = project.projectUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Live Site";
+        text.append(link);
+    }
+
+    card.append(text);
+    return card;
+}
+
+if (projectList) {
+    fetch("/api/projects")
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error("The project service is unavailable.");
+            }
+            return response.json();
+        })
+        .then((projects) => {
+            if (!Array.isArray(projects)) {
+                throw new Error("The project service returned invalid data.");
+            }
+            projectList.replaceChildren(...projects.map(createProjectCard));
+            if (!projects.length) {
+                projectLoadStatus.textContent = "There are no published projects yet.";
+                projectLoadStatus.hidden = false;
+            }
+        })
+        .catch((error) => {
+            console.error("Could not load saved projects:", error.message);
+            projectLoadStatus.textContent = "Saved projects are temporarily unavailable; showing the current preview.";
+            projectLoadStatus.hidden = false;
+        });
+}
+
 const contactStatus = document.getElementById("contact-status");
 const contactResult = new URLSearchParams(window.location.search).get("contact");
 const contactMessages = {
     success: "Thanks for your message. I'll be in touch soon.",
     invalid: "Please enter a valid name, email, and message.",
+    saved: "Your message was saved, but email delivery could not be completed. I'll follow up manually.",
     error: "Sorry, your message could not be sent. Please try again later."
 };
 
@@ -139,36 +247,66 @@ if (contactForm) {
             const validationResult = await validationResponse.json();
 
             if (!validationResponse.ok) {
+                if (validationResponse.status >= 500) {
+                    contactStatus.textContent = validationResult.error ||
+                        "Your message could not be saved, so it has not been sent. Please keep this page open and try again later.";
+                    contactStatus.hidden = false;
+                    contactStatus.classList.add("contact-status-error");
+                    submitButton.disabled = false;
+                    return;
+                }
+
                 const status = validationResponse.status === 400 ? "invalid" : "error";
                 window.location.assign(`/?contact=${status}#contact`);
                 return;
             }
 
-            const providerResponse = await fetch("https://api.web3forms.com/submit", {
-                method: "POST",
-                headers: {
-                    Accept: "application/json",
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    access_key: validationResult.accessKey,
-                    name: contactForm.elements.name.value.trim(),
-                    email: contactForm.elements.email.value.trim(),
-                    message: contactForm.elements.message.value.trim()
-                })
-            });
-            const contentType = providerResponse.headers.get("content-type") || "";
-            const providerResult = contentType.includes("application/json")
-                ? await providerResponse.json()
-                : null;
+            let delivered = false;
+            if (validationResult.accessKey) {
+                try {
+                    const providerResponse = await fetch("https://api.web3forms.com/submit", {
+                        method: "POST",
+                        headers: {
+                            Accept: "application/json",
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            access_key: validationResult.accessKey,
+                            name: contactForm.elements.name.value.trim(),
+                            email: contactForm.elements.email.value.trim(),
+                            message: contactForm.elements.message.value.trim()
+                        })
+                    });
+                    const contentType = providerResponse.headers.get("content-type") || "";
+                    const providerResult = contentType.includes("application/json")
+                        ? await providerResponse.json()
+                        : null;
+                    delivered = providerResponse.ok && providerResult && providerResult.success === true;
+                } catch (error) {
+                    console.error("Contact email delivery failed:", error.message);
+                }
+            }
 
-            window.location.assign(
-                providerResponse.ok && providerResult && providerResult.success === true
-                    ? "/?contact=success#contact"
-                    : "/?contact=error#contact"
-            );
-        } catch {
-            window.location.assign("/?contact=error#contact");
+            try {
+                await fetch("/contact/result", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        submissionId: validationResult.submissionId,
+                        deliveryStatus: delivered ? "sent" : "failed"
+                    })
+                });
+            } catch (error) {
+                console.error("Could not record contact delivery status:", error.message);
+            }
+
+            window.location.assign(`/?contact=${delivered ? "success" : "saved"}#contact`);
+        } catch (error) {
+            console.error("Could not save contact submission:", error.message);
+            contactStatus.textContent = "Your message could not be saved, so it has not been sent. Please keep this page open and try again later.";
+            contactStatus.hidden = false;
+            contactStatus.classList.add("contact-status-error");
+            submitButton.disabled = false;
         }
     });
 }

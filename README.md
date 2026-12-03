@@ -2,25 +2,78 @@
 
 ## Run locally
 
-Install dependencies and start the Express server:
+Copy `.env.example` to `.env`, set the MySQL and admin credentials, then install
+dependencies and create the database tables:
 
-```sh
+```powershell
+Copy-Item .env.example .env
 npm install
+npm run db:migrate
 npm run dev
 ```
 
-The site is served at `http://localhost:3000`. To use an environment variable
-instead of the public Web3Forms key in the form, copy `.env.example` to `.env`
-and set `WEB3FORMS_ACCESS_KEY`.
+Open the portfolio at `http://localhost:3000` and the admin dashboard at
+`http://localhost:3000/admin`.
 
-## Contact form
+The local MySQL service must be running. Create the database and application
+user once using MySQL Workbench or another MySQL client:
 
-Express validates contact submissions and provides the Web3Forms access key to
-the browser at runtime. The browser sends the validated submission directly to
-Web3Forms, avoiding server-to-provider requests that are blocked by its
-Cloudflare challenge. The access key is therefore public to site visitors; use
-Web3Forms' domain restriction to limit where it can be used. Configure
-`WEB3FORMS_ACCESS_KEY` in the Vercel project settings and redirect back to the
-contact section to see the success or error message.
+```sql
+CREATE DATABASE dev_richi_portfolio CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'dev_richi'@'localhost' IDENTIFIED BY 'choose-a-unique-password';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX
+    ON dev_richi_portfolio.* TO 'dev_richi'@'localhost';
+```
 
-The `/healthz` endpoint returns a JSON health status.
+Replace the example database password before using it. `npm run db:migrate`
+creates the project and contact-submission tables and seeds the current
+DeonCole Foundation project when the project table is empty.
+
+## Admin access
+
+Set `ADMIN_USERNAME`, a long unique `ADMIN_PASSWORD`, and an
+`ADMIN_SESSION_SECRET` of at least 32 characters in `.env`. Generate a random
+session secret with:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+The admin page uses a signed, HTTP-only, same-site session cookie with an
+eight-hour lifetime and CSRF checks. Sign-in attempts are rate-limited per
+server instance. Keep the `.env` file private; it is ignored by Git.
+
+## Contact submissions
+
+Every valid submission is written to MySQL before email delivery is attempted.
+The admin inbox retains the name, email, message, submission time, and whether
+Web3Forms reported delivery success or failure. If Web3Forms is unavailable,
+the user sees that the message was saved and you can reply from the admin inbox.
+Configure automated backups for the MySQL database as well.
+
+Web3Forms is called from the visitor's browser because its Cloudflare challenge
+blocks server-to-server requests. Its access key is therefore delivered to the
+browser at runtime; restrict the key to your domain in the Web3Forms dashboard.
+
+## Projects
+
+Add, edit, publish, reorder, or delete projects at `/admin`. Public project cards
+are loaded from MySQL; the existing cards remain as a fallback if the database
+is unavailable.
+
+## Vercel deployment
+
+Vercel cannot connect to the MySQL service running on your Windows computer.
+Use a hosted MySQL database reachable from Vercel, enable TLS, and add these
+environment variables to the Vercel project before deploying:
+
+- `MYSQL_PUBLIC_URL` (Railway's public MySQL connection URL), or
+  `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`
+- `MYSQL_SSL=true` and `MYSQL_SSL_CA` if your provider requires a custom CA
+- `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`
+- `WEB3FORMS_ACCESS_KEY`
+
+Run `npm run db:migrate` against the hosted database from a trusted machine
+before enabling the new deployment. Never commit production credentials.
+
+`/healthz` reports whether MySQL is configured and reachable.

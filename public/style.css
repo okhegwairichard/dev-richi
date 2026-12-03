@@ -465,6 +465,11 @@ body {
     transition: 0.3s ease;
 }
 
+.project-load-status {
+    margin-top: 20px;
+    color: var(--text-secondary);
+}
+
 .skill-section {
     padding: clamp(50px, 7vw, 110px) clamp(24px, 10.4vw, 150px);
     border-bottom: 1px solid var(--border-color);
@@ -837,6 +842,22 @@ body.is-loading {
     font-size: 14px;
     font-weight: 600;
     color: var(--text-secondary);
+}
+
+.page-loader-progress {
+    width: min(220px, 70vw);
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: var(--border-color);
+}
+
+.page-loader-progress span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background-color: var(--text-link);
+    transition: width 0.25s ease;
 }
 
 .svg {

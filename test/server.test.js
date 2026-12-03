@@ -1,63 +1,266 @@
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const { once } = require("node:events");
 const test = require("node:test");
 
 const app = require("../server");
 
-test("contact submissions validate and return the configured access key", async () => {
-    const originalFetch = global.fetch;
-    const originalAccessKey = process.env.WEB3FORMS_ACCESS_KEY;
+function createTestDatabase() {
+    const projects = [];
+    const submissions = [];
+    let failSave = false;
+    return {
+        projects,
+        submissions,
+        setFailSave(value) {
+            failSave = value;
+        },
+        isConfigured() {
+            return true;
+        },
+        async checkConnection() {},
+        async saveSubmission(submission) {
+            if (failSave) {
+                throw new Error("database unavailable");
+            }
+            const id = crypto.randomUUID();
+            submissions.push({
+                id,
+                ...submission,
+                deliveryStatus: "pending",
+                inboxStatus: "new",
+                submittedAt: new Date()
+            });
+            return id;
+        },
+        async updateDeliveryStatus(id, status) {
+            const submission = submissions.find((item) => item.id === id);
+            if (!submission) {
+                return false;
+            }
+            submission.deliveryStatus = status;
+            return true;
+        },
+        async listPublicProjects() {
+            return projects.filter((project) => project.published);
+        },
+        async listAdminProjects() {
+            return projects;
+        },
+        async createProject(project) {
+            const id = String(projects.length + 1);
+            projects.push({ id, ...project });
+            return id;
+        },
+        async updateProject(id, project) {
+            const index = projects.findIndex((item) => item.id === id);
+            if (index < 0) {
+                return false;
+            }
+            projects[index] = { id, ...project };
+            return true;
+        },
+        async deleteProject(id) {
+            const index = projects.findIndex((item) => item.id === id);
+            if (index < 0) {
+                return false;
+            }
+            projects.splice(index, 1);
+            return true;
+        },
+        async listSubmissions(offset, limit) {
+            return submissions.slice(offset, offset + limit);
+        },
+        async countSubmissions() {
+            return submissions.length;
+        },
+        async updateInboxStatus(id, status) {
+            const submission = submissions.find((item) => item.id === id);
+            if (!submission) {
+                return false;
+            }
+            submission.inboxStatus = status;
+            return true;
+        },
+        async deleteSubmission(id) {
+            const index = submissions.findIndex((item) => item.id === id);
+            if (index < 0) {
+                return false;
+            }
+            submissions.splice(index, 1);
+            return true;
+        }
+    };
+}
+
+test("contact storage, project APIs, and protected admin workflows", async () => {
+    const originalDatabase = app.locals.database;
+    const environmentKeys = [
+        "WEB3FORMS_ACCESS_KEY",
+        "ADMIN_USERNAME",
+        "ADMIN_PASSWORD",
+        "ADMIN_SESSION_SECRET"
+    ];
+    const originalEnvironment = Object.fromEntries(
+        environmentKeys.map((key) => [key, process.env[key]])
+    );
+    const database = createTestDatabase();
+    app.locals.database = database;
+    process.env.WEB3FORMS_ACCESS_KEY = "test-web3forms-key";
+    process.env.ADMIN_USERNAME = "test-admin";
+    process.env.ADMIN_PASSWORD = "test-admin-password";
+    process.env.ADMIN_SESSION_SECRET = "test-admin-session-secret-at-least-32-characters";
+
     const server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
-
-    process.env.WEB3FORMS_ACCESS_KEY = "test-environment-key";
-
-    const postForm = (fields) => originalFetch(`http://127.0.0.1:${server.address().port}/contact`, {
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    const postForm = (fields) => fetch(`${baseUrl}/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams(fields),
-        redirect: "manual"
+        body: new URLSearchParams(fields)
     });
 
     try {
-        const health = await originalFetch(`http://127.0.0.1:${server.address().port}/healthz`);
+        const health = await fetch(`${baseUrl}/healthz`);
         assert.equal(health.status, 200);
-        assert.deepEqual(await health.json(), { status: "ok" });
+        assert.deepEqual(await health.json(), { status: "ok", database: "connected" });
 
-        const home = await originalFetch(`http://127.0.0.1:${server.address().port}/`);
+        const home = await fetch(baseUrl);
         assert.equal(home.status, 200);
         assert.match(await home.text(), /<title>DEV-RICHI<\/title>/);
+        const adminPage = await fetch(`${baseUrl}/admin`);
+        assert.equal(adminPage.status, 200);
+        assert.match(await adminPage.text(), /Portfolio admin/);
 
-        const success = await postForm({
+        const unauthenticated = await fetch(`${baseUrl}/api/admin/projects`);
+        assert.equal(unauthenticated.status, 401);
+
+        const valid = await postForm({
             name: "Test Sender",
             email: "sender@example.com",
-            message: "Hello"
+            message: "Please reply to this test."
         });
-        assert.equal(success.status, 200);
-        assert.deepEqual(await success.json(), { accessKey: "test-environment-key" });
+        assert.equal(valid.status, 200);
+        const saved = await valid.json();
+        assert.equal(saved.accessKey, "test-web3forms-key");
+        assert.match(saved.submissionId, /^[0-9a-f-]{36}$/i);
+        assert.equal(database.submissions.length, 1);
+        assert.equal(database.submissions[0].email, "sender@example.com");
 
         const invalid = await postForm({
             name: "Test Sender",
             email: "not-an-email",
-            message: "Hello"
+            message: "This must not be stored."
         });
         assert.equal(invalid.status, 400);
-        assert.deepEqual(await invalid.json(), { error: "Please enter a valid name, email, and message." });
+        assert.equal(database.submissions.length, 1);
+
+        const delivery = await fetch(`${baseUrl}/contact/result`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ submissionId: saved.submissionId, deliveryStatus: "failed" })
+        });
+        assert.equal(delivery.status, 204);
+        assert.equal(database.submissions[0].deliveryStatus, "failed");
 
         delete process.env.WEB3FORMS_ACCESS_KEY;
-        const unavailable = await postForm({
+        const savedWithoutProvider = await postForm({
             name: "Test Sender",
             email: "sender@example.com",
-            message: "Hello"
+            message: "Store even without provider configuration."
         });
-        assert.equal(unavailable.status, 503);
-        assert.deepEqual(await unavailable.json(), { error: "Contact form delivery is unavailable." });
+        assert.equal(savedWithoutProvider.status, 200);
+        assert.equal((await savedWithoutProvider.json()).accessKey, null);
+        assert.equal(database.submissions.length, 2);
+
+        database.setFailSave(true);
+        const databaseFailure = await postForm({
+            name: "Test Sender",
+            email: "sender@example.com",
+            message: "This save should fail."
+        });
+        assert.equal(databaseFailure.status, 503);
+        database.setFailSave(false);
+
+        const login = await fetch(`${baseUrl}/api/admin/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: "test-admin", password: "test-admin-password" })
+        });
+        assert.equal(login.status, 200);
+        const session = await login.json();
+        const cookie = login.headers.get("set-cookie").split(";")[0];
+        assert.match(login.headers.get("set-cookie"), /HttpOnly/);
+        assert.match(login.headers.get("set-cookie"), /SameSite=Strict/);
+
+        const adminSession = await fetch(`${baseUrl}/api/admin/session`, {
+            headers: { Cookie: cookie }
+        });
+        assert.equal((await adminSession.json()).authenticated, true);
+
+        const csrfBlocked = await fetch(`${baseUrl}/api/admin/projects`, {
+            method: "POST",
+            headers: { Cookie: cookie, "Content-Type": "application/json" },
+            body: JSON.stringify({
+                title: "Test project",
+                description: "Test description",
+                projectUrl: "",
+                imageUrl: "",
+                sortOrder: 1,
+                published: true
+            })
+        });
+        assert.equal(csrfBlocked.status, 403);
+
+        const createProject = await fetch(`${baseUrl}/api/admin/projects`, {
+            method: "POST",
+            headers: {
+                Cookie: cookie,
+                "Content-Type": "application/json",
+                "X-CSRF-Token": session.csrfToken
+            },
+            body: JSON.stringify({
+                title: "Test project",
+                description: "A project saved from the admin page.",
+                projectUrl: "https://example.com",
+                imageUrl: "/uploads/test.png",
+                sortOrder: 1,
+                published: true
+            })
+        });
+        assert.equal(createProject.status, 201);
+
+        const publicProjects = await fetch(`${baseUrl}/api/projects`);
+        assert.equal(publicProjects.status, 200);
+        assert.equal((await publicProjects.json()).length, 1);
+
+        const adminSubmissions = await fetch(`${baseUrl}/api/admin/submissions`, {
+            headers: { Cookie: cookie }
+        });
+        const inbox = await adminSubmissions.json();
+        assert.equal(inbox.total, 2);
+        assert.equal(inbox.items.length, 2);
+
+        const logout = await fetch(`${baseUrl}/api/admin/logout`, {
+            method: "POST",
+            headers: { Cookie: cookie, "X-CSRF-Token": session.csrfToken }
+        });
+        assert.equal(logout.status, 204);
+        assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
+
+        const loggedOut = await fetch(`${baseUrl}/api/admin/projects`, {
+            headers: { Cookie: "" }
+        });
+        assert.equal(loggedOut.status, 401);
     } finally {
-        if (originalAccessKey === undefined) {
-            delete process.env.WEB3FORMS_ACCESS_KEY;
-        } else {
-            process.env.WEB3FORMS_ACCESS_KEY = originalAccessKey;
-        }
+        app.locals.database = originalDatabase;
+        environmentKeys.forEach((key) => {
+            if (originalEnvironment[key] === undefined) {
+                delete process.env[key];
+            } else {
+                process.env[key] = originalEnvironment[key];
+            }
+        });
         await new Promise((resolve, reject) => {
             server.close((error) => error ? reject(error) : resolve());
         });

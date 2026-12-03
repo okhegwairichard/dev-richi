@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Portfolio Admin</title>
+    <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+    <main class="admin-shell">
+        <header class="admin-header">
+            <div>
+                <p class="eyebrow">DEV-RICHI</p>
+                <h1>Portfolio admin</h1>
+            </div>
+            <div class="header-actions">
+                <a href="/" class="secondary-button">View site</a>
+                <button id="logout-button" class="secondary-button" type="button" hidden>Sign out</button>
+            </div>
+        </header>
+
+        <p id="admin-notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+        <section id="login-panel" class="panel login-panel">
+            <h2>Sign in</h2>
+            <p>Use your administrator credentials to manage projects and contact submissions.</p>
+            <form id="login-form" action="/api/admin/login" method="post">
+                <label for="username">Username</label>
+                <input id="username" name="username" autocomplete="username" required>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button type="submit" class="primary-button">Sign in</button>
+            </form>
+        </section>
+
+        <div id="dashboard" hidden>
+            <section class="panel">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">PORTFOLIO</p>
+                        <h2>Projects</h2>
+                    </div>
+                </div>
+                <form id="project-form" class="project-form" action="/api/admin/projects" method="post">
+                    <input id="project-id" type="hidden">
+                    <label for="project-title">Title</label>
+                    <input id="project-title" maxlength="120" required>
+                    <label for="project-description">Description</label>
+                    <textarea id="project-description" maxlength="1500" rows="4" required></textarea>
+                    <label for="project-url">Project URL</label>
+                    <input id="project-url" type="url" placeholder="https://example.com">
+                    <label for="project-image">Image URL or /uploads/ path</label>
+                    <input id="project-image" placeholder="/uploads/project-image.png">
+                    <div class="form-row">
+                        <div>
+                            <label for="project-order">Display order</label>
+                            <input id="project-order" type="number" min="0" max="1000000" value="0" required>
+                        </div>
+                        <label class="checkbox-label" for="project-published">
+                            <input id="project-published" type="checkbox" checked>
+                            Published on site
+                        </label>
+                    </div>
+                    <div class="form-actions">
+                        <button id="save-project" type="submit" class="primary-button">Add project</button>
+                        <button id="cancel-edit" type="button" class="secondary-button" hidden>Cancel edit</button>
+                    </div>
+                </form>
+                <div id="project-list" class="admin-list" aria-live="polite"></div>
+            </section>
+
+            <section class="panel">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">INBOX</p>
+                        <h2>Contact submissions</h2>
+                    </div>
+                    <p class="muted">Messages are saved before email delivery is attempted.</p>
+                </div>
+                <div id="submission-list" class="submission-list" aria-live="polite"></div>
+                <nav class="inbox-pagination" aria-label="Contact submissions pages">
+                    <button id="previous-submissions" class="secondary-button" type="button" disabled>Previous</button>
+                    <span id="submission-page" class="muted"></span>
+                    <button id="next-submissions" class="secondary-button" type="button" disabled>Next</button>
+                </nav>
+            </section>
+        </div>
+    </main>
+    <script src="/admin.js" defer></script>
+</body>
+</html>

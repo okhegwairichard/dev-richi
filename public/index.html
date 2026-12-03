@@ -22,7 +22,17 @@
             <div class="dot"></div>
             <div class="traveler"></div>
         </div>
-        <p class="page-loader-label">Loading...</p>
+        <p class="page-loader-label" id="page-loader-label">Loading images...</p>
+        <div
+            class="page-loader-progress"
+            role="progressbar"
+            aria-label="Image loading progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+        >
+            <span id="page-loader-progress-fill"></span>
+        </div>
     </div>
     <svg width="0" height="0" class="svg" aria-hidden="true">
         <defs>
@@ -126,7 +136,7 @@
                 <h1>Selected Projects</h1>
                 <p><a href="https://github.com/okhegwairichard" target="_blank">See all on GitHub</a></p>
             </div>
-            <div class="work-cards">
+            <div class="work-cards" id="project-list">
                 <div class="work-card">
                     <img src="uploads/dcfoundation.png" alt="Project"/>
                     <div class="work-card-text">
@@ -152,6 +162,7 @@
                     </div>
                 </div>
             </div>
+            <p id="project-load-status" class="project-load-status" role="status" aria-live="polite" hidden></p>
             </div>
         </div>
     </section>
