@@ -252,7 +252,7 @@ body {
     position: absolute;
     width: 10px;
     height: 10px;
-    background-color: var(--text-link);
+    background-color: #22c55e;
     border-radius: 100%;
     left: -20px;
     bottom: 5px;
