@@ -177,7 +177,7 @@ body {
     z-index: 1;
     width: 100%;
     color: var(--text-main);
-    font-size: clamp(3.25rem, 16vw, 17rem);
+    font-size: clamp(7.25rem, 22vw, 25rem);
     font-family: var(--font-display);
     font-weight: 600;
     text-align: center;
@@ -245,7 +245,7 @@ body {
 .hero-actions span {
     color: var(--text-secondary);
     position: relative;
-    margin-left: 20px;
+    margin-left: 15px;
 }
 .hero-actions span::before {
     content: "";
@@ -254,7 +254,7 @@ body {
     height: 10px;
     background-color: #22c55e;
     border-radius: 100%;
-    left: -20px;
+    left: -13px;
     bottom: 5px;
 }
 .hero-work-btn {
@@ -649,6 +649,11 @@ footer {
     text-decoration: none;
     justify-content: center;
 }
+.footer-logo-link img {
+    width: 50px;
+    height: 50px;
+    margin-top: 6px;
+}
 
 .footer-logo-link h2 {
     color: var(--text-main);
@@ -738,7 +743,7 @@ button:hover {
         top: auto;
         left: auto;
         width: 100%;
-        font-size: clamp(3.75rem, 15.8vw, 8rem);
+        font-size: clamp(6.75rem, 19.8vw, 11rem);
         transform: none;
     }
 
@@ -780,7 +785,7 @@ button:hover {
     .hero-text {
         width: calc(100% + 32px);
         margin-left: -16px;
-        font-size: clamp(3.75rem, 17vw, 6rem);
+        font-size: clamp(5.00rem, 19vw, 8rem);
     }
 
     .hero-meta {
@@ -801,7 +806,7 @@ button:hover {
     }
 }
 
-@media (max-width: 1069px) {
+@media (max-width: 1092px) {
     .navbar {
         padding: 7px 20px;
     }
@@ -821,8 +826,8 @@ button:hover {
     }
 
     .navbar-brand h2 {
-        margin: 0;
-        font-size: 20px;
+        margin-right: 6px;
+        font-size: 25px;
         white-space: nowrap;
     }
 
@@ -854,11 +859,7 @@ button:hover {
 
 @media (prefers-reduced-motion: reduce) {
     html {
-        scroll-behavior: auto;
-    }
-
-    .hero-text h1 {
-        animation: none;
+        scroll-behavior: smooth;
     }
 
     a,
