@@ -200,15 +200,16 @@
                     </ul>
                 </div>
             </div>
-            <form class="contact-form" action="">
+            <form id="form" action="https://api.web3forms.com/submit" method="post">
                 <div class="form-box">
-                    <span class="form-label">YOUR NAME</span>
-                    <input type="text" required placeholder="RICHARD" />
-                    <span class="form-label">EMAIL</span>
-                    <input type="email" required placeholder="you@example.com" />
-                    <span class="form-label">MESSAGE</span>
-                    <textarea name="" rows="4" id="" placeholder="Tell me about your project"></textarea><br>
-                    <button>Send message</button>
+                    <input type="hidden" name="access_key" value="9d19463e-9b93-4572-b197-52d68e2eba9f">
+                    <label for="name" class="form-label">YOUR NAME</label>
+                    <input id="name" name="name" type="text" required placeholder="RICHARD" />
+                    <label for="email" class="form-label">EMAIL</label>
+                    <input id="email" name="email" type="email" required placeholder="you@example.com" />
+                    <label for="message" class="form-label">MESSAGE</label>
+                    <textarea name="message" rows="4" id="message" placeholder="Tell me about your project"></textarea><br>
+                    <button type="submit">Send message</button>
                 </div>
             </form>
         </div>

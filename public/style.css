@@ -553,7 +553,7 @@ body {
     font-family: var(--font-body);
 }
 
-.contact-form {
+#contact-form {
     min-width: 0;
 }
 
