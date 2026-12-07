@@ -156,7 +156,7 @@ body {
     right: 20px;
     background-color: var(--button-background);
     color: var(--button-text);
-    padding: 15px 22px;
+    padding: 10px 10px;
     text-decoration: none;
     border: solid 2px var(--text-main);
     display: none;
@@ -168,6 +168,8 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
+    overflow: hidden;
+    height: 100vh;
     min-height: clamp(640px, calc(100svh + 8px), 960px);
     border-bottom: solid 1px var(--border-color);
     padding: clamp(48px, 8vw, 120px) clamp(16px, 8.4vw, 60px) clamp(32px, 5vw, 64px);
@@ -213,6 +215,7 @@ body {
     top: 50%;
     left: 50%;
     z-index: 2;
+    height: 110vh;
     width: clamp(350px, 45vw, 550px);
     max-width: calc(100% - 32px);
     transform: translate(-50%, -50%);
@@ -223,6 +226,7 @@ body {
     max-width: 100%;
     height: auto;
     display: block;
+    object-fit: contain;
 }
 
 .hero-meta {
@@ -743,9 +747,10 @@ footer {
 .social-links li {
     margin: 0 10px;
     list-style: none;
+    gap: 40px;
 }
 
-.social-links a {
+.social-link {
     color: var(--text-secondary);
     text-decoration: none;
     font-size: 16px;
