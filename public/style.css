@@ -14,6 +14,7 @@
     --logo-letters: #0e1220;
     --hero-name: #ff6b3d;
     --logo-hyphen: #ff6b3d;
+    --active-icon: #42db87;
 
     /* Font families */
     --font-display: 'Anton', sans-serif;
@@ -162,6 +163,48 @@ body {
     display: none;
 }
 
+.whatsapp-btn {
+    position: fixed;
+    left: 25px;
+    bottom: 40px;
+    width: 100px;
+    height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+} 
+.whatsapp-btn a {
+    text-decoration: none;
+} 
+.whatsapp-icon {
+    background-color: var(--active-icon);
+    border-radius: 50px;
+    height: 52px;
+    width: 52px;
+    color: var(--text-main);
+    box-shadow: 2px 2px 3px var(--text-secondary);
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(0px);
+    animation: pulse 1.5s infinite;
+    transition: all 300ms ease-in-out;
+    font: 30px sans-serif;
+    box-shadow: 0 0 0 0 var(--active-icon);
+    -webkit-animation: pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1);
+    -moz-animation: pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1);
+    -ms-animation: pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1);
+    animation: pulsing 1.25s infinite cubic-bezier(0.66, 0, 0, 1);
+}
+@keyframes pulsing {
+    to {
+        box-shadow: 0 0 0 30px rgba(232, 76, 61, 0);
+    }
+}
+
 .hero-section {
     position: relative;
     isolation: isolate;
@@ -254,7 +297,7 @@ body {
 }
 
 .hero-actions span {
-    color: var(--text-secondary);
+    color: var(--text-main);
     position: relative;
     margin-left: 15px;
 }
@@ -264,7 +307,7 @@ body {
     position: absolute;
     width: 10px;
     height: 10px;
-    background-color: #22c55e;
+    background-color: var(--active-icon);
     border-radius: 100%;
     left: -13px;
     bottom: 5px;
