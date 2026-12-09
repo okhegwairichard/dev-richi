@@ -335,10 +335,10 @@ body {
     justify-content: center;
     padding: 13px 23px;
     width: 100%;
-    border: solid 1px var(--text-main);
+    border: solid 1px var(--button-background);
     font-weight: 600;
     font-size: 16px;
-    color: var(--text-main);
+    color: var(--button-background);
     text-decoration: none;
     text-align: center;
 }
@@ -978,6 +978,10 @@ button:hover {
     color: var(--button-text);
 }
 
+.hero-contact-btn:hover {
+    color: var(--text-main);
+}
+
 @media (max-width: 1050px) {
     .hero-section {
         min-height: clamp(640px, calc(100svh - 72px), 1000px);
@@ -1047,10 +1051,6 @@ button:hover {
     }
 
     .hero-actions span {
-        color: var(--stable);
-    }
-
-    .hero-contact-btn {
         color: var(--stable);
     }
 
