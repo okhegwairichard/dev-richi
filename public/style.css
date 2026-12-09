@@ -298,7 +298,7 @@ body {
 }
 
 .hero-actions span {
-    color: var(--stable);
+    color: var(--text-main);
     position: relative;
     margin-left: 15px;
 }
@@ -335,10 +335,10 @@ body {
     justify-content: center;
     padding: 13px 23px;
     width: 100%;
-    border: solid 1px var(--stable);
+    border: solid 1px var(--text-main);
     font-weight: 600;
     font-size: 16px;
-    color: var(--stable);
+    color: var(--text-main);
     text-decoration: none;
     text-align: center;
 }
@@ -1044,6 +1044,14 @@ button:hover {
 
     .hero-actions {
         width: min(100%, 220px);
+    }
+
+    .hero-actions span {
+        color: var(--stable);
+    }
+
+    .hero-contact-btn {
+        color: var(--stable);
     }
 
     .contact-container {
