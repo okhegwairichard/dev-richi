@@ -210,7 +210,7 @@ async function deleteProject(id) {
 }
 
 async function listSubmissions(offset, limit) {
-    const [rows] = await getPool().execute(
+    const [rows] = await getPool().query(
         `SELECT id, name, email, message, delivery_status AS deliveryStatus,
                 inbox_status AS inboxStatus, submitted_at AS submittedAt
          FROM contact_submissions
