@@ -15,6 +15,7 @@
     --hero-name: #ff6b3d;
     --logo-hyphen: #ff6b3d;
     --active-icon: #42db87;
+    --stable: #e3eafb;
 
     /* Font families */
     --font-display: 'Anton', sans-serif;
@@ -297,7 +298,7 @@ body {
 }
 
 .hero-actions span {
-    color: var(--text-main);
+    color: var(--stable);
     position: relative;
     margin-left: 15px;
 }
@@ -334,10 +335,10 @@ body {
     justify-content: center;
     padding: 13px 23px;
     width: 100%;
-    border: solid 1px var(--text-main);
+    border: solid 1px var(--stable);
     font-weight: 600;
     font-size: 16px;
-    color: var(--text-main);
+    color: var(--stable);
     text-decoration: none;
     text-align: center;
 }
