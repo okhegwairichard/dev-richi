@@ -110,10 +110,10 @@ async function migrate() {
                     (title, description, project_url, image_url, sort_order, published)
                  VALUES (?, ?, ?, ?, ?, ?)`,
                 [
-                    "DeonCole Foundation",
-                    "A small foundation that works to improve the lives of underprivileged children and communities.",
-                    "https://dcfoundation.vercel.app/",
-                    "/uploads/dcfoundation.png",
+                    "Project Title",
+                    "Project Description.",
+                    "https://dev-richi.vercel.app/",
+                    "/uploads/about.jpeg",
                     0,
                     1
                 ]
