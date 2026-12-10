@@ -72,8 +72,8 @@ const scrollObserver = new IntersectionObserver(
     });
   },
   {
-    threshold: 0.05,
-    rootMargin: "0px 0px -10px 0px"
+    threshold: 0,
+    rootMargin: "0px 0px -30px 0px"
   }
 );
 
@@ -89,17 +89,14 @@ function observeCards(container = document) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Animate all sections except the top hero section
   const sections = document.querySelectorAll("section:not(:first-of-type)");
   sections.forEach((section) => {
     section.classList.add("reveal-section");
     scrollObserver.observe(section);
   });
 
-  // 2. Animate existing skill cards and fallback work cards
   observeCards();
 
-  // 3. Automatically animate new .work-cards when #project-list updates from the API
   const projectList = document.getElementById("project-list");
   if (projectList) {
     const listWatcher = new MutationObserver(() => {
@@ -358,3 +355,16 @@ if (contactForm) {
         }
     });
 }
+
+document.querySelectorAll('a[href^="mailto:"]').forEach((link) => {
+  link.addEventListener("click", () => {
+    const email = link.getAttribute("href").replace("mailto:", "").split("?")[0];
+    navigator.clipboard?.writeText(email);
+
+    const originalText = link.textContent;
+    link.textContent = "Email copied to clipboard!";
+    setTimeout(() => {
+      link.textContent = originalText;
+    }, 2500);
+  });
+});
