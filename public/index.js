@@ -61,6 +61,54 @@ if (pageLoader) {
     }
 }
 
+const scrollObserver = new IntersectionObserver(
+  (entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+      } else {
+        entry.target.classList.remove("is-visible")
+      }
+    });
+  },
+  {
+    threshold: 0.05,
+    rootMargin: "0px 0px -10px 0px"
+  }
+);
+
+function observeCards(container = document) {
+  const cards = container.querySelectorAll(".work-card, .skill-card");
+  cards.forEach((card, index) => {
+    if (!card.classList.contains("reveal-card")) {
+      card.classList.add("reveal-card");
+      card.style.setProperty("--stagger-delay", `${(index % 4) * 100}ms`);
+      scrollObserver.observe(card);
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Animate all sections except the top hero section
+  const sections = document.querySelectorAll("section:not(:first-of-type)");
+  sections.forEach((section) => {
+    section.classList.add("reveal-section");
+    scrollObserver.observe(section);
+  });
+
+  // 2. Animate existing skill cards and fallback work cards
+  observeCards();
+
+  // 3. Automatically animate new .work-cards when #project-list updates from the API
+  const projectList = document.getElementById("project-list");
+  if (projectList) {
+    const listWatcher = new MutationObserver(() => {
+      observeCards(projectList);
+    });
+    listWatcher.observe(projectList, { childList: true });
+  }
+});
+
 const audio = document.createElement("audio");
 audio.src = "uploads/sound-1min.mp3";
 audio.loop = true;

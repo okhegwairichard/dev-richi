@@ -162,6 +162,7 @@ body {
     text-decoration: none;
     border: solid 2px var(--text-main);
     display: none;
+    z-index: 1000;
 }
 
 .whatsapp-btn {
@@ -458,7 +459,7 @@ body {
 
 .work-text p {
     text-align: right;
-    margin-top: -15px;
+    margin-top: -35px;
 }
 
 .work-text a {
@@ -627,6 +628,7 @@ body {
     color: var(--text-main);
     transition: 0.3s ease;
     font-family: var(--font-body);
+    text-decoration: none;
 }
 
 .contact-social-links {
@@ -764,24 +766,6 @@ footer {
     color: var(--text-link);
 }
 
-.footer-nav {
-    list-style: none;
-    display: flex;
-    justify-content: center;
-    margin-bottom: 30px;
-}
-
-.footer-nav li {
-    margin: 0 18px;
-}
-
-.footer-nav a {
-    color: var(--text-main);
-    text-decoration: none;
-    font-weight: 550;
-    transition: 0.3s ease;
-}
-
 .social-links {
     display: flex;
     margin-bottom: 25px;
@@ -915,6 +899,29 @@ body.is-loading {
     position: absolute;
 }
 
+.reveal-section {
+    opacity: 0;
+    transform: translatey(50px);
+    transition: opacity 0.45s ease-out, transform 0.45s ease-out;
+    will-change: opacity, transform;
+}
+
+.reveal-section.is-visible {
+    opacity: 1;
+    transform: translatey(0);
+}
+
+.reveal-card {
+    opacity: 0;
+    transform: translatex(25px);
+    transition: opacity 0.55s ease-out, transform 0.55s ease-out;
+    transition-delay: var(--stagger-delay, 0ms);
+}
+
+.reveal-card.is-visible {
+    opacity: 1;
+    transform: translatex(0);
+}
 @keyframes triangulate {
 
     0%,
@@ -954,6 +961,13 @@ body.is-loading {
     }
 
     .page-loader {
+        transition: none;
+    }
+
+    .reveal-section,
+    .reveal-card {
+        opacity: 1;
+        transform: none;
         transition: none;
     }
 }
@@ -1061,6 +1075,26 @@ button:hover {
     .form-box {
         padding: 24px;
     }
+}
+
+@media (max-width: 815px) {
+    .work-text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 7px;
+        margin-bottom: 15px;
+    }
+
+    .work-text h1 {
+        line-height: 1.15;
+        margin: 0;
+    }
+
+    .work-text p {
+        margin: 10px 0 0 0;
+    }
+
 }
 
 @media (max-width: 1092px) {
